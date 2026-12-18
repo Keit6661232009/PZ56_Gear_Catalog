@@ -1,10 +1,12 @@
 const list = document.querySelector("#list");
 const status = document.querySelector("#status");
-const count = document.querySelector("#count");
+const countEl = document.querySelector("#count");
 const search = document.querySelector("#search");
 const category = document.querySelector("#category");
 const sort = document.querySelector("#sort");
+
 let allProducts = [];
+
 function renderProducts(items) {
   list.replaceChildren();
   if (!items.length) {
@@ -24,21 +26,44 @@ function renderProducts(items) {
     title.textContent = item.name;
     const price = document.createElement("div");
     price.className = "price";
-    price.textContent =
-      new Intl.NumberFormat("ru-RU").format(item.price) + " ₽";
+    price.textContent = new Intl.NumberFormat("ru-RU").format(item.price) + " ₽";
     const rating = document.createElement("p");
     rating.textContent = "Рейтинг: " + item.rating.toFixed(1);
     card.append(badge, title, price, rating);
     list.append(card);
   }
 }
+
 function applyFilters() {
-  // TODO 1: получите строку поиска (без пробелов по краям, в нижнем регистре).
-  // TODO 2: создайте копию allProducts и отфильтруйте по названию.
-  // TODO 3: примените фильтр категории, если выбран не 'all'.
-  // TODO 4: отсортируйте копию по выбранному режиму (цена ↑/↓, название).
-  // TODO 5: вызовите renderProducts и обновите count.
+  const query = search.value.trim().toLowerCase();
+
+  const filtered = allProducts.filter(item =>
+    item.name.toLowerCase().includes(query)
+  );
+
+  if (category.value !== "all") {
+    filtered.filter(item => item.category === category.value);
+  }
+
+  // TODO 4: сортировка копии
+  switch (sort.value) {
+    case "price-asc":
+      filtered.sort((a, b) => a.price - b.price);
+      break;
+    case "price-desc":
+      filtered.sort((a, b) => b.price - a.price);
+      break;
+    case "name":
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+      break;
+    default:
+  }
+
+  renderProducts(filtered);
+  countEl.textContent = filtered.length;
+  status.textContent = `Найдено товаров: ${filtered.length}`;
 }
+
 async function loadProducts() {
   try {
     const response = await fetch("/api/products");
@@ -46,11 +71,16 @@ async function loadProducts() {
     const data = await response.json();
     allProducts = data.items;
     status.textContent = "Каталог получен с сервера.";
-    // TODO 6: вызовите applyFilters после получения данных.
+    applyFilters();
   } catch (error) {
     status.textContent = "Не удалось загрузить каталог: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 7: подпишитесь на input у search и change у category и sort.
+
+search.addEventListener("input", applyFilters);
+category.addEventListener("change", applyFilters);
+sort.addEventListener("change", applyFilters);
+
+// Инициализация
 loadProducts();
